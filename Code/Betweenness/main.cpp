@@ -31,6 +31,7 @@ int main(int argc, char* argv[])
 	string file = "graph.csv";
 	string alphaFile = "";
 	string betaFile = "";
+	std::string outputFile = "out";
 	int threads = 1;	//omp_get_max_threads();
 	int version = 0;	//0=serial, 1=openmp, other=mpi
 	int chunkSize = 100;
@@ -85,6 +86,10 @@ int main(int argc, char* argv[])
 			{
 				betaFile = argv[i + 1];
 			}
+            else if (argument == "-o")//serialized output
+            {
+                outputFile = argv[i + 1];
+            }
 			i++;
 		}
 	}
@@ -148,7 +153,7 @@ int main(int argc, char* argv[])
 	{
 		btw_num_t *betweenness = result.VertexBetweenness;
 		btw_num_t *edgeBetweenness = result.EdgeBetweenness;
-		WriteResult(betweenness, edgeBetweenness, graph, file, verticesNewToOld, edgesNewToOld);
+		WriteResult(betweenness, edgeBetweenness, graph, outputFile, verticesNewToOld, edgesNewToOld);
 
 		delete[] betweenness;
 		delete[] edgeBetweenness;
@@ -214,7 +219,7 @@ void PrintUsage()
 
 void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph, string filename, std::vector<int> * verticesNewToOld, std::vector<int> * edgesNewToOld)
 {
-	ofstream file("result_edge_betweenness.csv");
+	ofstream file(filename + "-edge.csv");
 
 	file << "ID;VALUE" << endl;
 	file.setf(ios::fixed);
@@ -223,12 +228,12 @@ void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph,
 	for (size_t i = 0; i < graph->GetEdges(); i++)
 	{
 		int id = (*(edgesNewToOld))[i];
-		file << id << ";" << ebw[i] << endl;
+		file << id << ";" << ebw[i] << '\n';
 	}
 
 	file.close();
 
-	ofstream file2("result_vertex_betweenness.csv");
+	ofstream file2(filename + "-vertex.csv");
 	file2 << "ID;VALUE" << endl;
 	file2.setf(ios::fixed);
 	file2.precision(4);
@@ -236,7 +241,7 @@ void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph,
 	for (size_t i = 0; i < graph->GetVertices(); i++)
 	{
 		int id = (*(verticesNewToOld))[i];
-		file2 << id << ";" << bw[i] << endl;
+		file2 << id << ";" << bw[i] << '\n';
 	}
 
 	file2.close();
@@ -304,7 +309,7 @@ WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string 
 
 
 	int vertices = vertexOldToNewMap->size();
-	WeightedDirectedGraph *graph = new WeightedDirectedGraph(vertices);
+	WeightedDirectedGraph *graph = new WeightedDirectedGraph(vertices, edges);
 	
 	for (size_t i = 0; i < edges.size(); i++)
 	{

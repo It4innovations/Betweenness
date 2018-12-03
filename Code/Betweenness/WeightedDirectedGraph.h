@@ -8,7 +8,6 @@
 #include <map>
 #include <queue>
 #include <stack>
-#include "KeyValuePair.h"
 #include <cfloat>
 #include <cstring>
 #include <functional>
@@ -18,7 +17,6 @@
 #include <sstream>
 
 #include "CsvReader.h"
-#include <map>
 
 class WeightedDirectedGraph
 {
@@ -34,21 +32,20 @@ private:
 	};
 
 	vector<Edge> *adj;
-	map<int, Edge*> edges;
+	std::vector<Edge> edges;
 
 	int vertices;
-	int edgeCount;
 
 	btw_num_t *alpha;
 	btw_num_t *beta;
 
 	void AddEdge(Edge & edge);
 public:
-	WeightedDirectedGraph(int vertices);
+	WeightedDirectedGraph(int vertices, std::vector<Edge> edges);
 
-	int GetVertices();
+	int GetVertices() const;
 	Edge * GetEdge(int id);
-	int GetEdges();
+	int GetEdges() const;
 	
 	void AddEdge(int id, int input, int output, btw_num_t length);
 

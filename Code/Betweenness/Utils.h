@@ -7,8 +7,11 @@ class Utils
 {
 public:
 	Utils();
-	static bool AreEqual(btw_num_t a, btw_num_t b);
+	static bool AreEqual(btw_num_t a, btw_num_t b)
+	{
+		btw_num_t EPSILON = 0.000001;
+		return std::fabs(a - b) < EPSILON;
+	}
 	static btw_num_t RandBetween(btw_num_t minIncluseive, btw_num_t maxInclusive);
 	~Utils();
 };
-

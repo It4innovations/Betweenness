@@ -49,11 +49,11 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 	priority_queue<KeyValuePair, vector<KeyValuePair>, greater<KeyValuePair>> Q;
 	stack<int> S;
 	btw_num_t *dist = new btw_num_t[vertices];
-	list<int> *Pred;	//list of predecessors is faster
+	vector<int> *Pred;	//list of predecessors is faster
 	btw_num_t *sp = new btw_num_t[vertices];
 	btw_num_t *delta = new btw_num_t[vertices];
 	bool *isInStack = new bool[vertices];
-	Pred = new list<int>[vertices];
+	Pred = new vector<int>[vertices];
 	btw_num_t * alpha = graph->GetAlpha(); //extention about vertex importance
 	btw_num_t * beta = graph->GetBeta();
 	
@@ -72,7 +72,7 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 				}
 				dist[s] = 0;
 				sp[s] = 1;
-				Q.push(KeyValuePair(dist[s], s));
+				Q.emplace(dist[s], s);
 			}
 
 			while (!Q.empty())
@@ -80,6 +80,7 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 				KeyValuePair pair = Q.top();
 				int v = pair.Value;
 				Q.pop();
+				btw_num_t distance = dist[v];
 
 				//this part of code should replace updating in priority queue which is expensive?
 				if (isInStack[v] == false)
@@ -87,8 +88,7 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 					isInStack[v] = true;
 					S.push(v);
 
-
-					vector<Edge> adjEdges = graph->GetAdjacentVertices(v);	//vector of edges is faster than list
+					vector<Edge>& adjEdges = graph->GetAdjacentVertices(v);	//vector of edges is faster than list
 					for (auto &adjEdge : adjEdges)
 					{
 						btw_num_t edgeDistance = adjEdge.GetWeight();
@@ -96,16 +96,16 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 						int w = adjEdge.GetOutput();
 
 						//path discovery, shorter path found?
-						if (dist[w] > dist[v] + edgeDistance)
+						if (dist[w] > distance + edgeDistance)
 						{
-							dist[w] = dist[v] + edgeDistance;
-							Q.push(KeyValuePair(dist[w], w));
+							dist[w] = distance + edgeDistance;
+							Q.emplace(dist[w], w);
 							sp[w] = 0;
 							Pred[w].clear();
 						}
 
 						//path counting, edge(v,w) on a shortest path?
-						if (Utils::AreEqual(dist[w], dist[v] + edgeDistance))
+						if (Utils::AreEqual(dist[w], distance + edgeDistance))
 						{
 							//sp[w] = sp[w] + edgeDistance*sp[v];
 							sp[w] = sp[w] + sp[v];

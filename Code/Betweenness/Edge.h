@@ -7,18 +7,18 @@ using namespace std;
 class Edge
 {
 private:
+	btw_num_t length;
 	int input;
 	int output;
-	btw_num_t length;
 	int id;
 public:
-	int GetInput();
-	int GetOutput();
+	int GetInput() { return input; }
+	int GetOutput() { return output; }
 	void SetInput(int input);
 	void SetOutput(int output);
-	btw_num_t GetWeight();
-	void SetWeight(btw_num_t weight);
-	int GetId();
+	btw_num_t GetWeight() { return length; }
+	void SetWeight(btw_num_t weight) { this->length = weight; }
+	int GetId() { return id; }
 
 	Edge(int id, int input, int output, btw_num_t length);
 	~Edge();
