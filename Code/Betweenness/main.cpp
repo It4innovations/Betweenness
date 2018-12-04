@@ -249,6 +249,8 @@ void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph,
 
 WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string betaFileName, std::vector<int> * verticesNewToOld, std::vector<int> * edgesNewToOld)
 {
+	int rank;
+	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	//first line is head id1;id2;dist;edge_id
 	//other lines are edges 35373027;35405905;101;42060111
 
@@ -283,7 +285,7 @@ WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string 
 		{
 			(*vertexOldToNewMap).insert(std::pair<int, int>(v, count));
 			newV = count;
-			verticesNewToOld->push_back(v);
+			if (rank == 0) { verticesNewToOld->push_back(v); }
 		}
 
 		//Insert second edge
@@ -296,11 +298,11 @@ WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string 
 		{
 			(*vertexOldToNewMap).insert(std::pair<int, int>(w, count));
 			newW = count;
-			verticesNewToOld->push_back(w);
+			if (rank == 0) { verticesNewToOld->push_back(w); }
 		}
 
 
-		edgesNewToOld->push_back(edgeId);
+		if (rank == 0) { edgesNewToOld->push_back(edgeId); }
 
 		edges.push_back(Edge(edgeCounter, newV, newW, weight));
 		edgeCounter++;
