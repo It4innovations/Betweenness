@@ -1,6 +1,6 @@
 #!/bin/bash
 
-ml intel/2018.03 CMake
+ml intel/2017c CMake
 
 export CC=icc
 export CXX=icpc

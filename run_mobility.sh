@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Load required modules
-ml intel/2018.03
+ml intel/2017c
 
 #
 # Job preparation and submission
