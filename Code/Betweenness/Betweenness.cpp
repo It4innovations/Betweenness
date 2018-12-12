@@ -54,8 +54,8 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 	btw_num_t *delta = new btw_num_t[vertices];
 	bool *isInStack = new bool[vertices];
 	Pred = new vector<int>[vertices];
-	btw_num_t * alpha = graph->GetAlpha(); //extention about vertex importance
-	btw_num_t * beta = graph->GetBeta();
+	btw_num_t ** alphas = graph->GetAlphas(); //extention about vertex importance
+	btw_num_t ** betas = graph->GetBetas();
 	
 	for (int s = startVertex; s < endVertex; s++)
 	{
@@ -134,7 +134,7 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 				{
 					int v = graph->GetEdge(edgeId)->GetInput();//predecessor of w on shortest path from s
 					#ifdef BTW_USE_EXTENSION
-						c = (sp[v] / sp[w] * ((alpha[s] * beta[w]) + delta[w])); // Extension with vertex and edge importance
+						c = (sp[v] / sp[w] * ((alphas[s][w] * betas[s][w]) + delta[w])); // Extension with vertex and edge importance
 					#else
 						c = (sp[v] / sp[w] * (1 + delta[w])); // No extension
 					#endif

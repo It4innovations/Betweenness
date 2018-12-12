@@ -4,13 +4,18 @@ WeightedDirectedGraph::WeightedDirectedGraph(int vertices, std::vector<Edge> edg
 {
 	this->vertices = vertices;
 	adj = new vector<Edge>[vertices];	//array of vectors of adj vertices to vertex represented by index
-	alpha = new btw_num_t[vertices];
-	beta = new btw_num_t[vertices];
+	alphas = new btw_num_t*[vertices];	//matrix of alphas
+	betas = new btw_num_t*[vertices];	//matrix of betas
 
 	for (size_t i = 0; i < vertices; i++)
 	{
-		alpha[i] = 1;
-		beta[i] = 1;
+		alphas[i] = new btw_num_t[vertices];
+		betas[i] = new btw_num_t[vertices];
+		for (size_t j = 0; j < vertices; j++)
+		{
+			alphas[i][j] = 1;
+			betas[i][j] = 1;
+		}
 	}
 }
 
@@ -83,21 +88,61 @@ void WeightedDirectedGraph::DenormalizeWeights(btw_num_t denormalizeValue)
 	}
 }
 
-btw_num_t * WeightedDirectedGraph::GetAlpha()
+btw_num_t ** WeightedDirectedGraph::GetAlphas()
 {
-	return alpha;
+	return alphas;
 }
 
-btw_num_t * WeightedDirectedGraph::GetBeta()
+btw_num_t ** WeightedDirectedGraph::GetBetas()
 {
-	return beta;
+	return betas;
+}
+
+void WeightedDirectedGraph::SetAlphas(btw_num_t ** alphas)
+{
+	for (size_t i = 0; i < vertices; i++)
+	{
+		for (size_t j = 0; j < vertices; j++)
+		{
+			this->alphas[i][j] = alphas[i][j];
+		}
+	}
+}
+
+void WeightedDirectedGraph::SetBetas(btw_num_t ** betas)
+{
+	for (size_t i = 0; i < vertices; i++)
+	{
+		for (size_t j = 0; j < vertices; j++)
+		{
+			this->betas[i][j] = betas[i][j];
+		}
+	}
+}
+
+void WeightedDirectedGraph::SetAlphasAndBetas(btw_num_t ** alphas, btw_num_t ** betas)
+{
+	for (size_t i = 0; i < vertices; i++)
+	{
+		for (size_t j = 0; j < vertices; j++)
+		{
+			this->alphas[i][j] = alphas[i][j];
+			this->betas[i][j] = betas[i][j];
+		}
+	}
 }
 
 WeightedDirectedGraph::~WeightedDirectedGraph()
 {	
 	delete[] adj;	//delete array of vectors
-	delete[] alpha;
-	delete[] beta;
+
+	for (size_t i = 0; i < vertices; i++)
+	{
+		delete[] alphas[i];
+		delete[] betas[i];
+	}
+	delete[] alphas;
+	delete[] betas;
 
 	edges.clear();
 }

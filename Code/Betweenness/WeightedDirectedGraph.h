@@ -36,8 +36,8 @@ private:
 
 	int vertices;
 
-	btw_num_t *alpha;
-	btw_num_t *beta;
+	btw_num_t **alphas;
+	btw_num_t **betas;
 
 	void AddEdge(Edge & edge);
 public:
@@ -57,8 +57,12 @@ public:
 	void DenormalizeWeights(btw_num_t denormalizeValue);
 	
 
-	btw_num_t * GetAlpha();//Source vertex importance
-	btw_num_t * GetBeta();//Destination vertex importance
+	btw_num_t ** GetAlphas();//Source vertex importance
+	btw_num_t ** GetBetas();//Destination vertex importance
 	
+	void SetAlphas(btw_num_t ** alphas);
+	void SetBetas(btw_num_t ** betas);
+	void SetAlphasAndBetas(btw_num_t ** alphas, btw_num_t ** betas);
+
 	~WeightedDirectedGraph();
 };
