@@ -41,3 +41,16 @@ target_link_libraries(betweenness-float ${MPI_CXX_LIBRARIES} ${OpenMP_CXX_LIBRAR
 add_executable(betweenness-double-ext ${BTW_SOURCE})
 target_compile_definitions(betweenness-double-ext PUBLIC -DNUM_DOUBLE -DBTW_USE_EXTENSION)
 target_link_libraries(betweenness-double-ext ${MPI_CXX_LIBRARIES} ${OpenMP_CXX_LIBRARIES})
+
+# Prediction
+add_executable(betweenness-double-prediction ${BTW_SOURCE})
+target_compile_definitions(betweenness-double-prediction PUBLIC -DNUM_DOUBLE -DBTW_MPI_PREDICTION)
+target_link_libraries(betweenness-double-prediction ${MPI_CXX_LIBRARIES} ${OpenMP_CXX_LIBRARIES})
+
+add_executable(betweenness-float-prediction ${BTW_SOURCE})
+target_compile_definitions(betweenness-float-prediction PUBLIC -DNUM_SINGLE -DBTW_MPI_PREDICTION)
+target_link_libraries(betweenness-float-prediction ${MPI_CXX_LIBRARIES} ${OpenMP_CXX_LIBRARIES})
+
+add_executable(betweenness-double-ext-prediction ${BTW_SOURCE})
+target_compile_definitions(betweenness-double-ext-prediction PUBLIC -DNUM_DOUBLE -DBTW_USE_EXTENSION -DBTW_MPI_PREDICTION)
+target_link_libraries(betweenness-double-ext-prediction ${MPI_CXX_LIBRARIES} ${OpenMP_CXX_LIBRARIES})

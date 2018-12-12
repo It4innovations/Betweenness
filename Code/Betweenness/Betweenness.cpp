@@ -287,6 +287,11 @@ BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int 
 		}
 		else
 		{
+			#ifdef BTW_MPI_PREDICTION
+			auto start_time = chrono::high_resolution_clock::now();
+			int t = 0;
+			#endif
+			
 			while (true)
 			{
 				//1 slave wants work, 0 slave wants send result
@@ -351,6 +356,22 @@ BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int 
 						edgeBetweenness[i] = edgeBetweenness[i] + subBetweenness[i + vertices];
 					}
 
+					#ifdef BTW_MPI_PREDICTION
+					if (t % 10 == 0)
+					{
+						auto end_time = chrono::high_resolution_clock::now();
+						auto time = end_time - start_time;
+						auto duration = chrono::duration_cast<chrono::milliseconds>(time).count();
+
+						double durationInSeconds = duration / 1000.0;
+						double verticesPerSecond = jobStart / durationInSeconds;
+						double estimatedDurationInSeconds = vertices / verticesPerSecond;
+
+						cout << "Actual speed: " << verticesPerSecond << " v/s, estimated duration " << estimatedDurationInSeconds << "s, duration " << durationInSeconds << "s." << endl;
+					}
+					t++;
+					#endif
+					
 					delete[] subBetweenness;
 				}
 			}
