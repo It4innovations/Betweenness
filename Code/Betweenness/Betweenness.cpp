@@ -1,17 +1,17 @@
 #include "Betweenness.h"
 
 
-int * Betweenness::GetRangesOfWork(int count, int n)
+int64_t * Betweenness::GetRangesOfWork(int64_t count, int64_t n)
 {
 	//first use rangesOfWork array to get counts of work for count=6 and n=4 => [2,2,1,1]
-	int *rangesOfWork = new int[n + 1]; 
-	int minWork = count / n;
+	int64_t *rangesOfWork = new int64_t[n + 1];
+	int64_t minWork = count / n;
 	for (size_t i = 1; i < n + 1; i++)
 	{
 		rangesOfWork[i] = minWork;
 	}
 
-	int remaining = count - n * minWork;
+	int64_t remaining = count - n * minWork;
 	for (size_t i = 1; i < remaining + 1; i++)
 	{
 		rangesOfWork[i] += 1;
@@ -31,10 +31,10 @@ Betweenness::Betweenness(WeightedDirectedGraph &graph)
 	this->graph = &graph;
 }
 
-BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
+BetweennessResult Betweenness::Calculate(int64_t startVertex, int64_t endVertex)
 {
-	int vertices = graph->GetVertices();
-	int edges = graph->GetEdges();
+	int64_t vertices = graph->GetVertices();
+	int64_t edges = graph->GetEdges();
 	btw_num_t *betweenness = new btw_num_t[vertices];
 	btw_num_t *edgeBetweenness = new btw_num_t[edges];
 	for (size_t i = 0; i < vertices; i++)
@@ -47,23 +47,23 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 	}
 
 	priority_queue<KeyValuePair, vector<KeyValuePair>, greater<KeyValuePair>> Q;
-	stack<int> S;
+	stack<int64_t> S;
 	btw_num_t *dist = new btw_num_t[vertices];
-	vector<int> *Pred;	//list of predecessors is faster
+	vector<int64_t> *Pred;	//list of predecessors is faster
 	btw_num_t *sp = new btw_num_t[vertices];
 	btw_num_t *delta = new btw_num_t[vertices];
 	bool *isInStack = new bool[vertices];
-	Pred = new vector<int>[vertices];
+	Pred = new vector<int64_t>[vertices];
 	btw_num_t * alpha = graph->GetAlpha(); //extention about vertex importance
 	btw_num_t * beta = graph->GetBeta();
 	
-	for (int s = startVertex; s < endVertex; s++)
+	for (int64_t s = startVertex; s < endVertex; s++)
 	{
 		//Single source shortest-paths problem
 		{
 			//Initialization
 			{
-				for (int i = 0; i < vertices; i++)
+				for (int64_t i = 0; i < vertices; i++)
 				{
 					Pred[i].clear();
 					dist[i] = std::numeric_limits<btw_num_t>::max();
@@ -78,7 +78,7 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 			while (!Q.empty())
 			{
 				KeyValuePair pair = Q.top();
-				int v = pair.Value;
+				int64_t v = pair.Value;
 				Q.pop();
 				btw_num_t distance = dist[v];
 
@@ -93,7 +93,7 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 					{
 						btw_num_t edgeDistance = adjEdge.GetWeight();
 
-						int w = adjEdge.GetOutput();
+						int64_t w = adjEdge.GetOutput();
 
 						//path discovery, shorter path found?
 						if (dist[w] > distance + edgeDistance)
@@ -120,19 +120,19 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 		{
 			btw_num_t c = 0;
 
-			for (int v = 0; v < vertices; v++)
+			for (int64_t v = 0; v < vertices; v++)
 			{
 				delta[v] = 0;
 			}
 
 			while (S.size() != 0)
 			{
-				int w = S.top();
+				int64_t w = S.top();
 				S.pop();
 
 				for (auto edgeId : Pred[w])//go through edges on shortest paths, so we would know to which edge we should add edge betweenness value and to identify source vertex
 				{
-					int v = graph->GetEdge(edgeId)->GetInput();//predecessor of w on shortest path from s
+					int64_t v = graph->GetEdge(edgeId)->GetInput();//predecessor of w on shortest path from s
 					#ifdef BTW_USE_EXTENSION
 						c = (sp[v] / sp[w] * ((alpha[s] * beta[w]) + delta[w])); // Extension with vertex and edge importance
 					#else
@@ -158,11 +158,11 @@ BetweennessResult Betweenness::Calculate(int startVertex, int endVertex)
 	return BetweennessResult(betweenness, edgeBetweenness);
 }
 
-BetweennessResult Betweenness::CalculateOpenMP(int startVertex, int endVertex, int threads)
+BetweennessResult Betweenness::CalculateOpenMP(int64_t startVertex, int64_t endVertex, int64_t threads)
 {
 	//Each thread is using serial version
-	int vertices = graph->GetVertices();
-	int edges = graph->GetEdges();
+	int64_t vertices = graph->GetVertices();
+	int64_t edges = graph->GetEdges();
 	btw_num_t *betweenness = new btw_num_t[vertices];
 	btw_num_t *edgeBetweenness = new btw_num_t[edges];
 
@@ -178,14 +178,14 @@ BetweennessResult Betweenness::CalculateOpenMP(int startVertex, int endVertex, i
 		omp_init_lock(&lockArray[i + vertices]);
 	}
 
-	int count = endVertex - startVertex;
-	int *rangesOfWork = GetRangesOfWork(count, threads);
+	int64_t count = endVertex - startVertex;
+	int64_t *rangesOfWork = GetRangesOfWork(count, threads);
 	
 #pragma omp parallel shared(betweenness, lockArray) num_threads(threads)
 	{
-		int tid = omp_get_thread_num();
-		int start = startVertex + rangesOfWork[tid];
-		int end = startVertex + rangesOfWork[tid + 1];
+		int64_t tid = omp_get_thread_num();
+		int64_t start = startVertex + rangesOfWork[tid];
+		int64_t end = startVertex + rangesOfWork[tid + 1];
 		
 		if (start < end)
 		{
@@ -222,7 +222,7 @@ BetweennessResult Betweenness::CalculateOpenMP(int startVertex, int endVertex, i
 	return BetweennessResult(betweenness, edgeBetweenness);
 }
 
-BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int threads, int chunkSize)
+BetweennessResult Betweenness::CalculateMpi(int64_t startVertex, int64_t endVertex, int64_t threads, int64_t chunkSize)
 {
 	//MASTER
 	//while work not done
@@ -243,19 +243,19 @@ BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int 
 	//		send message to master to receive result
 	//		send result to master
 
-	int vertices = graph->GetVertices();
-	int edges = graph->GetEdges();
+	int64_t vertices = graph->GetVertices();
+	int64_t edges = graph->GetEdges();
 	int size;
 	int rank;
 	MPI_Comm_size(MPI_COMM_WORLD, &size);
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
 	enum MessageTag { wantWork, work, result };
-	int jobStart = startVertex;
-	int jobEnd = endVertex;
-	int endsSended = 0;
+	int64_t jobStart = startVertex;
+	int64_t jobEnd = endVertex;
+	int64_t endsSended = 0;
 
-	int workThreads = threads;
+	int64_t workThreads = threads;
 
 	if (rank == 0)	//MASTER
 	{
@@ -295,17 +295,17 @@ BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int 
 			while (true)
 			{
 				//1 slave wants work, 0 slave wants send result
-				int wantWork;
+				int64_t wantWork;
 				MPI_Request recvRequest;
 				MPI_Irecv(&wantWork, 1, MPI_INT, MPI_ANY_SOURCE, MessageTag::wantWork, MPI_COMM_WORLD, &recvRequest);
 				MPI_Status status;
 				MPI_Wait(&recvRequest, &status);
-				int slaveRank = status.MPI_SOURCE;
-				int flag = status.MPI_TAG;
+				int64_t slaveRank = status.MPI_SOURCE;
+				int64_t flag = status.MPI_TAG;
 
 				if (wantWork == 1)
 				{
-					int work[2];
+					int64_t work[2];
 
 					if (jobStart < jobEnd)
 					{
@@ -355,7 +355,7 @@ BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int 
 					{
 						edgeBetweenness[i] = edgeBetweenness[i] + subBetweenness[i + vertices];
 					}
-
+					
 					#ifdef BTW_MPI_PREDICTION
 					if (t % 10 == 0)
 					{
@@ -371,7 +371,7 @@ BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int 
 					}
 					t++;
 					#endif
-					
+
 					delete[] subBetweenness;
 				}
 			}
@@ -381,7 +381,7 @@ BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int 
 	}
 	else	//SLAVE
 	{
-		int wantWork;
+		int64_t wantWork;
 		while (true)
 		{
 			wantWork = 1;
@@ -390,7 +390,7 @@ BetweennessResult Betweenness::CalculateMpi(int startVertex, int endVertex, int 
 			MPI_Status status;
 			MPI_Wait(&sendRequest, &status);
 
-			int work[2];
+			int64_t work[2];
 			MPI_Request recvRequest;
 			MPI_Irecv(&work, 2, MPI_INT, 0, MessageTag::work, MPI_COMM_WORLD, &recvRequest);
 			MPI_Wait(&recvRequest, &status);

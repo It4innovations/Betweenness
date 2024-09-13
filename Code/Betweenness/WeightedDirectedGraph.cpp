@@ -1,6 +1,6 @@
 #include "WeightedDirectedGraph.h"
 
-WeightedDirectedGraph::WeightedDirectedGraph(int vertices, std::vector<Edge> edges): edges(std::move(edges))
+WeightedDirectedGraph::WeightedDirectedGraph(int64_t vertices, std::vector<Edge> edges): edges(std::move(edges))
 {
 	this->vertices = vertices;
 	adj = new vector<Edge>[vertices];	//array of vectors of adj vertices to vertex represented by index
@@ -14,19 +14,19 @@ WeightedDirectedGraph::WeightedDirectedGraph(int vertices, std::vector<Edge> edg
 	}
 }
 
-int WeightedDirectedGraph::GetVertices() const
+int64_t WeightedDirectedGraph::GetVertices() const
 {
 	return vertices;
 }
 
-Edge * WeightedDirectedGraph::GetEdge(int id)
+Edge * WeightedDirectedGraph::GetEdge(int64_t id)
 {
-    return &edges[id];
+	return &edges[id];
 }
 
-int WeightedDirectedGraph::GetEdges() const
+int64_t WeightedDirectedGraph::GetEdges() const
 {
-	return static_cast<int>(this->edges.size());
+	return static_cast<int64_t>(this->edges.size());
 }
 
 void WeightedDirectedGraph::AddEdge(Edge & edge)
@@ -34,13 +34,13 @@ void WeightedDirectedGraph::AddEdge(Edge & edge)
 	adj[edge.GetInput()].push_back(edge);//insert edge to adjacency "list" (uses vectors)
 }
 
-void WeightedDirectedGraph::AddEdge(int id, int input, int output, btw_num_t length)
+void WeightedDirectedGraph::AddEdge(int64_t id, int64_t input, int64_t output, btw_num_t length)
 {
 	Edge edge(id, input, output, length);
 	AddEdge(edge);
 }
 
-vector<Edge> & WeightedDirectedGraph::GetAdjacentVertices(int vertex)
+vector<Edge> & WeightedDirectedGraph::GetAdjacentVertices(int64_t vertex)
 {
 	return adj[vertex];
 }

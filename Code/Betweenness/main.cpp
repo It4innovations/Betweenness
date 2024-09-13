@@ -19,10 +19,10 @@
 #include <string>
 
 void PrintUsage();
-void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph, string filename, std::vector<int> * verticesNewToOld, std::vector<int> * edgesNewToOld);
-WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string betaFileName, std::vector<int> * verticesNewToOld, std::vector<int> * edgesNewToOld);
-btw_num_t * ReadImportance(string fileName, int vertices, std::map<int, int> * vertexOldToNewMap);
-void PrintParameters(int version, string file, int startVertex, int endVertex, int chunkSize, int threads, int processes, string alphaFile, string betaFile);
+void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph, string filename, std::vector<int64_t> * verticesNewToOld, std::vector<int64_t> * edgesNewToOld);
+WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string betaFileName, std::vector<int64_t> * verticesNewToOld, std::vector<int64_t> * edgesNewToOld);
+btw_num_t * ReadImportance(string fileName, int64_t vertices, std::map<int64_t, int64_t> * vertexOldToNewMap);
+void PrintParameters(int64_t version, string file, int64_t startVertex, int64_t endVertex, int64_t chunkSize, int64_t threads, int64_t processes, string alphaFile, string betaFile);
 
 int main(int argc, char* argv[])
 {
@@ -32,11 +32,11 @@ int main(int argc, char* argv[])
 	string alphaFile = "";
 	string betaFile = "";
 	std::string outputFile = "out";
-	int threads = 1;	//omp_get_max_threads();
-	int version = 0;	//0=serial, 1=openmp, other=mpi
-	int chunkSize = 100;
-	int startVertex = 0;
-	int endVertex = 0;
+	int64_t threads = 1;	//omp_get_max_threads();
+	int64_t version = 0;	//0=serial, 1=openmp, other=mpi
+	int64_t chunkSize = 100;
+	int64_t startVertex = 0;
+	int64_t endVertex = 0;
 
 	for (size_t i = 1; i < argc; i++)
 	{
@@ -89,7 +89,7 @@ int main(int argc, char* argv[])
             else if (argument == "-o")//serialized output
             {
                 outputFile = argv[i + 1];
-            }
+			}
 			i++;
 		}
 	}
@@ -99,9 +99,9 @@ int main(int argc, char* argv[])
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	MPI_Comm_size(MPI_COMM_WORLD, &size);
 
-	std::vector<int> * verticesNewToOld = new std::vector<int>();
-	std::vector<int> * edgesNewToOld = new std::vector<int>();
-	
+	std::vector<int64_t> * verticesNewToOld = new std::vector<int64_t>();
+	std::vector<int64_t> * edgesNewToOld = new std::vector<int64_t>();
+
 	WeightedDirectedGraph *graph = ReadGraph(file, alphaFile, betaFile, verticesNewToOld, edgesNewToOld);//if alpha and beta string is "" then default alpha and beta values are used (1, 1, ...)
 	graph->NormalizeWeights();
 
@@ -121,7 +121,7 @@ int main(int argc, char* argv[])
 
 	BetweennessResult result;
 	if(rank == 0) PrintParameters(version, file, startVertex, endVertex, chunkSize, threads, size, alphaFile, betaFile);
-	
+
 	if (version == 0)
 	{
 		cout << "Betweenness started " << endl;
@@ -138,8 +138,8 @@ int main(int argc, char* argv[])
 		result = bb->CalculateMpi(startVertex, endVertex, threads, chunkSize);
 	}
 
-	if (version == 0 
-		|| version == 1 
+	if (version == 0
+		|| version == 1
 		|| rank == 0)
 	{
 		auto end_time = chrono::high_resolution_clock::now();
@@ -169,7 +169,7 @@ int main(int argc, char* argv[])
 	return 0;
 }
 
-void PrintParameters(int version, string file, int startVertex, int endVertex, int chunkSize, int threads, int processes, string alphaFile, string betaFile)
+void PrintParameters(int64_t version, string file, int64_t startVertex, int64_t endVertex, int64_t chunkSize, int64_t threads, int64_t processes, string alphaFile, string betaFile)
 {
 	cout << "Betweenness parameters:" << endl;
 	cout << "-version: " << version << endl;
@@ -217,7 +217,7 @@ void PrintUsage()
 
 }
 
-void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph, string filename, std::vector<int> * verticesNewToOld, std::vector<int> * edgesNewToOld)
+void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph, string filename, std::vector<int64_t> * verticesNewToOld, std::vector<int64_t> * edgesNewToOld)
 {
 	ofstream file(filename + "-edge.csv");
 
@@ -227,7 +227,7 @@ void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph,
 
 	for (size_t i = 0; i < graph->GetEdges(); i++)
 	{
-		int id = (*(edgesNewToOld))[i];
+        int64_t id = (*(edgesNewToOld))[i];
 		file << id << ";" << ebw[i] << '\n';
 	}
 
@@ -240,14 +240,14 @@ void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph,
 
 	for (size_t i = 0; i < graph->GetVertices(); i++)
 	{
-		int id = (*(verticesNewToOld))[i];
+        int64_t id = (*(verticesNewToOld))[i];
 		file2 << id << ";" << bw[i] << '\n';
 	}
 
 	file2.close();
 }
 
-WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string betaFileName, std::vector<int> * verticesNewToOld, std::vector<int> * edgesNewToOld)
+WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string betaFileName, std::vector<int64_t> * verticesNewToOld, std::vector<int64_t> * edgesNewToOld)
 {
 	int rank;
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
@@ -260,30 +260,42 @@ WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string 
 	string line;
 	getline(inputFileStream, line);//read first line, which is head
 
-	std::map<int, int> *vertexOldToNewMap = new std::map<int, int>();
+	std::map<int64_t, int64_t> *vertexOldToNewMap = new std::map<int64_t, int64_t>();
 	std::vector<Edge> edges;
 
-	int edgeCounter = 0;
+	int64_t edgeCounter = 0;
+	int64_t v;
+    int64_t w;
+	int64_t weight;
+	int64_t edgeId;
 	while (getline(inputFileStream, line))
 	{
 		istringstream iss(line);
 		iss >> reader;
-		int v = stoi(reader[0]);
-		int w = stoi(reader[1]);
-		int weight = stod(reader[2]);
-		int edgeId = stoi(reader[3]);
 
-		int newV, newW;
+		try
+		{
+			v = stoll(reader[0]);
+			w = stoll(reader[1]);
+			weight = stod(reader[2]);
+			edgeId = stoll(reader[3]);
+		}
+		catch (const std::exception& e)
+		{
+			std::cout << "Error in Graph file at line: " << line << std::endl;
+		}
+
+        int64_t newV, newW;
 
 		//Insert first edge
-		int count = vertexOldToNewMap->size();
+		int64_t count = vertexOldToNewMap->size();
 		if (vertexOldToNewMap->count(v))//if map contains key return its value
 		{
 			newV = (*vertexOldToNewMap)[v];
 		}
 		else//put the key to map and return its value = count
 		{
-			(*vertexOldToNewMap).insert(std::pair<int, int>(v, count));
+			(*vertexOldToNewMap).insert(std::pair<int64_t, int64_t>(v, count));
 			newV = count;
 			if (rank == 0) { verticesNewToOld->push_back(v); }
 		}
@@ -296,7 +308,7 @@ WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string 
 		}
 		else//put the key to map and return its value = count
 		{
-			(*vertexOldToNewMap).insert(std::pair<int, int>(w, count));
+			(*vertexOldToNewMap).insert(std::pair<int64_t, int64_t>(w, count));
 			newW = count;
 			if (rank == 0) { verticesNewToOld->push_back(w); }
 		}
@@ -310,7 +322,7 @@ WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string 
 	inputFileStream.close();
 
 
-	int vertices = vertexOldToNewMap->size();
+	int64_t vertices = vertexOldToNewMap->size();
 	WeightedDirectedGraph *graph = new WeightedDirectedGraph(vertices, edges);
 	
 	for (size_t i = 0; i < edges.size(); i++)
@@ -337,7 +349,7 @@ WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string 
 	return graph;
 }
 
-btw_num_t * ReadImportance(string fileName, int vertices, std::map<int, int> * vertexOldToNewMap)
+btw_num_t * ReadImportance(string fileName, int64_t vertices, std::map<int64_t, int64_t> * vertexOldToNewMap)
 {
 	btw_num_t *importance = new btw_num_t[vertices];
 	for (size_t i = 0; i < vertices; i++)
@@ -353,15 +365,15 @@ btw_num_t * ReadImportance(string fileName, int vertices, std::map<int, int> * v
 		string line;
 		getline(file, line);//first line is header
 
-		int i = 0;
+		int64_t i = 0;
 		while (getline(file, line))
 		{
-			int key;
+			int64_t key;
 			istringstream stream(line);
 
 			stream >> reader;
 			key = stoi(reader[0]);
-			int newId = (*vertexOldToNewMap)[key];
+            int64_t newId = (*vertexOldToNewMap)[key];
 			importance[newId] = stod(reader[1]);
 
 			i++;

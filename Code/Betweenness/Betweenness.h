@@ -22,14 +22,14 @@ class Betweenness
 {
 private:
 	WeightedDirectedGraph *graph;
-	int *GetRangesOfWork(int count, int n);
+	int64_t *GetRangesOfWork(int64_t count, int64_t n);
 public:
 	Betweenness(WeightedDirectedGraph &graph);
 	//Serial version of betweenness
-	BetweennessResult Calculate(int startVertex, int endVertex);
+	BetweennessResult Calculate(int64_t startVertex, int64_t endVertex);
 	//OpenMP version of betweenness
-	BetweennessResult CalculateOpenMP(int startVertex, int endVertex, int threads);
-	//btw_num_t* CalculateOpenMP2(int startVertex, int endVertex, int threads);
-	BetweennessResult CalculateMpi(int startVertex, int endVertex, int threads, int chunkSize);
+	BetweennessResult CalculateOpenMP(int64_t startVertex, int64_t endVertex, int64_t threads);
+	//btw_num_t* CalculateOpenMP2(int64_t startVertex, int64_t endVertex, int64_t threads);
+	BetweennessResult CalculateMpi(int64_t startVertex, int64_t endVertex, int64_t threads, int64_t chunkSize);
 	~Betweenness();
 };
