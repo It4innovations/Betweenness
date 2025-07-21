@@ -297,7 +297,7 @@ BetweennessResult Betweenness::CalculateMpi(int64_t startVertex, int64_t endVert
 				//1 slave wants work, 0 slave wants send result
 				int64_t wantWork;
 				MPI_Request recvRequest;
-				MPI_Irecv(&wantWork, 1, MPI_INT, MPI_ANY_SOURCE, MessageTag::wantWork, MPI_COMM_WORLD, &recvRequest);
+				MPI_Irecv(&wantWork, 1, MPI_INT64_T, MPI_ANY_SOURCE, MessageTag::wantWork, MPI_COMM_WORLD, &recvRequest);
 				MPI_Status status;
 				MPI_Wait(&recvRequest, &status);
 				int64_t slaveRank = status.MPI_SOURCE;
@@ -329,7 +329,7 @@ BetweennessResult Betweenness::CalculateMpi(int64_t startVertex, int64_t endVert
 
 
 					MPI_Request sendRequest;
-					MPI_Isend(&work, 2, MPI_INT, slaveRank, MessageTag::work, MPI_COMM_WORLD, &sendRequest);	//no need to wait for receive
+					MPI_Isend(&wantWork, 1, MPI_INT64_T, 0, MessageTag::wantWork, MPI_COMM_WORLD, &sendRequest);	//no need to wait for receive
 					MPI_Wait(&sendRequest, &status);
 					jobStart += chunkSize;
 
@@ -386,13 +386,13 @@ BetweennessResult Betweenness::CalculateMpi(int64_t startVertex, int64_t endVert
 		{
 			wantWork = 1;
 			MPI_Request sendRequest;
-			MPI_Isend(&wantWork, 1, MPI_INT, 0, MessageTag::wantWork, MPI_COMM_WORLD, &sendRequest);
+			MPI_Isend(&wantWork, 1, MPI_INT64_T, 0, MessageTag::wantWork, MPI_COMM_WORLD, &sendRequest);
 			MPI_Status status;
 			MPI_Wait(&sendRequest, &status);
 
 			int64_t work[2];
 			MPI_Request recvRequest;
-			MPI_Irecv(&work, 2, MPI_INT, 0, MessageTag::work, MPI_COMM_WORLD, &recvRequest);
+			MPI_Irecv(&work, 2, MPI_INT64_T, 0, MessageTag::work, MPI_COMM_WORLD, &recvRequest);
 			MPI_Wait(&recvRequest, &status);
 
 			if (work[0] == -1)
@@ -431,7 +431,7 @@ BetweennessResult Betweenness::CalculateMpi(int64_t startVertex, int64_t endVert
 
 
 				wantWork = 0;
-				MPI_Isend(&wantWork, 1, MPI_INT, 0, MessageTag::wantWork, MPI_COMM_WORLD, &sendRequest);
+				MPI_Isend(&wantWork, 1, MPI_INT64_T, 0, MessageTag::wantWork, MPI_COMM_WORLD, &sendRequest);
 				MPI_Wait(&sendRequest, &status);
 				MPI_Isend(results, vertices + edges, MPI_TYPE, 0, MessageTag::result, MPI_COMM_WORLD, &sendRequest);
 				MPI_Wait(&sendRequest, &status);
