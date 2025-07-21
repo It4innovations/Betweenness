@@ -372,7 +372,7 @@ btw_num_t * ReadImportance(string fileName, int64_t vertices, std::map<int64_t, 
 			istringstream stream(line);
 
 			stream >> reader;
-			key = stoi(reader[0]);
+			key = stoll(reader[0]);
             int64_t newId = (*vertexOldToNewMap)[key];
 			importance[newId] = stod(reader[1]);
 
