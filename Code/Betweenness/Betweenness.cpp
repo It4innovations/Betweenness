@@ -329,7 +329,7 @@ BetweennessResult Betweenness::CalculateMpi(int64_t startVertex, int64_t endVert
 
 
 					MPI_Request sendRequest;
-					MPI_Isend(&wantWork, 1, MPI_INT64_T, 0, MessageTag::wantWork, MPI_COMM_WORLD, &sendRequest);	//no need to wait for receive
+					MPI_Isend(&work, 2, MPI_INT64_T, slaveRank, MessageTag::work, MPI_COMM_WORLD, &sendRequest);	//no need to wait for receive
 					MPI_Wait(&sendRequest, &status);
 					jobStart += chunkSize;
 
