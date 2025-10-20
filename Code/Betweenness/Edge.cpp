@@ -1,41 +1,17 @@
 #include "Edge.h"
 
-int Edge::GetInput()
-{
-	return input;
-}
-
-int Edge::GetOutput()
-{
-	return output;
-}
-
-void Edge::SetInput(int input)
+void Edge::SetInput(int64_t input)
 {
 	this->input = input;
 }
 
-void Edge::SetOutput(int output)
+void Edge::SetOutput(int64_t output)
 {
 	this->output = output;
 }
 
-btw_num_t Edge::GetWeight()
-{
-	return length;
-}
 
-void Edge::SetWeight(btw_num_t length)
-{
-	this->length = length;
-}
-
-int Edge::GetId()
-{
-	return id;
-}
-
-Edge::Edge(int id, int input, int output, btw_num_t length)
+Edge::Edge(int64_t id, int64_t input, int64_t output, btw_num_t length)
 {
 	this->id = id;
 	this->input = input;

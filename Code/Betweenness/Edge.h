@@ -7,19 +7,19 @@ using namespace std;
 class Edge
 {
 private:
-	int input;
-	int output;
+	int64_t input;
+	int64_t output;
 	btw_num_t length;
-	int id;
+	int64_t id;
 public:
-	int GetInput();
-	int GetOutput();
-	void SetInput(int input);
-	void SetOutput(int output);
-	btw_num_t GetWeight();
-	void SetWeight(btw_num_t weight);
-	int GetId();
+	int64_t GetInput() { return input; }
+	int64_t GetOutput() { return output; }
+	void SetInput(int64_t input);
+	void SetOutput(int64_t output);
+	btw_num_t GetWeight() { return length; }
+	void SetWeight(btw_num_t weight) { this->length = weight; }
+	int64_t GetId() { return id; }
 
-	Edge(int id, int input, int output, btw_num_t length);
+	Edge(int64_t id, int64_t input, int64_t output, btw_num_t length);
 	~Edge();
 };

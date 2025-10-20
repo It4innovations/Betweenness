@@ -1,10 +1,9 @@
 #include "WeightedDirectedGraph.h"
 
-WeightedDirectedGraph::WeightedDirectedGraph(int vertices)
+WeightedDirectedGraph::WeightedDirectedGraph(int64_t vertices, std::vector<Edge> edges): edges(std::move(edges))
 {
 	this->vertices = vertices;
 	adj = new vector<Edge>[vertices];	//array of vectors of adj vertices to vertex represented by index
-	edgeCount = -1;
 	alpha = new btw_num_t[vertices];
 	beta = new btw_num_t[vertices];
 
@@ -15,43 +14,33 @@ WeightedDirectedGraph::WeightedDirectedGraph(int vertices)
 	}
 }
 
-int WeightedDirectedGraph::GetVertices()
+int64_t WeightedDirectedGraph::GetVertices() const
 {
 	return vertices;
 }
 
-Edge * WeightedDirectedGraph::GetEdge(int id)
+Edge * WeightedDirectedGraph::GetEdge(int64_t id)
 {
-	return edges[id];
+	return &edges[id];
 }
 
-int WeightedDirectedGraph::GetEdges()
+int64_t WeightedDirectedGraph::GetEdges() const
 {
-	if (edgeCount == -1)
-	{
-		edgeCount = 0;
-		for (int i = 0; i < vertices; i++)
-		{
-			edgeCount += adj[i].size();
-		}
-	}
-
-	return edgeCount;
+	return static_cast<int64_t>(this->edges.size());
 }
 
 void WeightedDirectedGraph::AddEdge(Edge & edge)
 {
 	adj[edge.GetInput()].push_back(edge);//insert edge to adjacency "list" (uses vectors)
-	edges[edge.GetId()] = new Edge(edge.GetId(), edge.GetInput(), edge.GetOutput(), edge.GetWeight());//insert edge also to map of edges, for fast access by id
 }
 
-void WeightedDirectedGraph::AddEdge(int id, int input, int output, btw_num_t length)
+void WeightedDirectedGraph::AddEdge(int64_t id, int64_t input, int64_t output, btw_num_t length)
 {
 	Edge edge(id, input, output, length);
 	AddEdge(edge);
 }
 
-vector<Edge> & WeightedDirectedGraph::GetAdjacentVertices(int vertex)
+vector<Edge> & WeightedDirectedGraph::GetAdjacentVertices(int64_t vertex)
 {
 	return adj[vertex];
 }
@@ -92,11 +81,6 @@ void WeightedDirectedGraph::DenormalizeWeights(btw_num_t denormalizeValue)
 			adjEdge.SetWeight(adjEdge.GetWeight() * maxWeight);
 		}
 	}
-
-	for (auto val : edges)
-	{
-		val.second->SetWeight(val.second->GetWeight() * maxWeight);
-	}
 }
 
 btw_num_t * WeightedDirectedGraph::GetAlpha()
@@ -115,9 +99,5 @@ WeightedDirectedGraph::~WeightedDirectedGraph()
 	delete[] alpha;
 	delete[] beta;
 
-	for (auto val : edges)
-	{
-		delete val.second;
-	}
 	edges.clear();
 }
