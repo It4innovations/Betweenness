@@ -54,8 +54,6 @@ public:
 	//Returns list of edges for a given vertex
 	vector<Edge> & GetAdjacentVertices(int64_t vertex);
 
-	//Normalizes weights of edges in graph to <0,1> and returns denormalizeValue
-	btw_num_t NormalizeWeights();
 	void DenormalizeWeights(btw_num_t denormalizeValue);
 	
 

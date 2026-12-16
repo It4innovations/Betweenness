@@ -103,7 +103,6 @@ int main(int argc, char* argv[])
 	std::vector<int64_t> * edgesNewToOld = new std::vector<int64_t>();
 
 	WeightedDirectedGraph *graph = ReadGraph(file, alphaFile, betaFile, verticesNewToOld, edgesNewToOld);//if alpha and beta string is "" then default alpha and beta values are used (1, 1, ...)
-	graph->NormalizeWeights();
 
 
 	if (startVertex < 0 || startVertex > graph->GetVertices())

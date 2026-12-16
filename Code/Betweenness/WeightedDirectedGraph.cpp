@@ -46,31 +46,6 @@ vector<Edge> & WeightedDirectedGraph::GetAdjacentVertices(int64_t vertex)
 	return adj[vertex];
 }
 
-btw_num_t WeightedDirectedGraph::NormalizeWeights()
-{
-	btw_num_t maxWeight = 0;
-	for (size_t i = 0; i < vertices; i++)
-	{
-		for (auto &adjEdge : adj[i])
-		{
-			if (adjEdge.GetWeight() > maxWeight)
-			{
-				maxWeight = adjEdge.GetWeight();
-			}
-		}
-	}
-
-	for (size_t i = 0; i < vertices; i++)
-	{
-		for (auto &adjEdge : adj[i])
-		{
-			adjEdge.SetWeight(adjEdge.GetWeight() / maxWeight);
-		}
-	}
-
-	return maxWeight;
-}
-
 void WeightedDirectedGraph::DenormalizeWeights(btw_num_t denormalizeValue)
 {
 	btw_num_t maxWeight = denormalizeValue;
