@@ -21,7 +21,7 @@
 void PrintUsage();
 void WriteResult(btw_num_t * bw, btw_num_t * ebw, WeightedDirectedGraph * graph, string filename, std::vector<int64_t> * verticesNewToOld, std::vector<int64_t> * edgesNewToOld);
 WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string betaFileName, std::vector<int64_t> * verticesNewToOld, std::vector<int64_t> * edgesNewToOld);
-btw_num_t * ReadImportance(string fileName, int64_t vertices, std::map<int64_t, int64_t> * vertexOldToNewMap);
+btw_num_t ** ReadImportance(string fileName, int64_t vertices, std::map<int64_t, int64_t> * vertexOldToNewMap, btw_num_t * importance);
 void PrintParameters(int64_t version, string file, int64_t startVertex, int64_t endVertex, int64_t chunkSize, int64_t threads, int64_t processes, string alphaFile, string betaFile);
 
 int main(int argc, char* argv[])
@@ -54,39 +54,39 @@ int main(int argc, char* argv[])
 				exit(0);
 			}
 
-			if (argument == "-v")//version
+			if (argument == "-v")		// Version
 			{
 				version = atoi(argv[i + 1]);
 			}
-			else if (argument == "-f")//file path with graph
+			else if (argument == "-f")	// File path with graph
 			{
 				file = argv[i + 1];
 			}
-			else if (argument == "-s")//start vertex
+			else if (argument == "-s")	// Start vertex
 			{
 				startVertex = atoi(argv[i + 1]);
 			}
-			else if (argument == "-e")//end vertex
+			else if (argument == "-e")	// End vertex
 			{
 				endVertex = atoi(argv[i + 1]);
 			}
-			else if (argument == "-ch")//chunk size
+			else if (argument == "-ch")	// Chunk size
 			{
 				chunkSize = atoi(argv[i + 1]);
 			}
-			else if (argument == "-t")//number of used threads
+			else if (argument == "-t")	// Number of used threads
 			{
 				threads = atoi(argv[i + 1]);
 			}
-			else if (argument == "-a")//file with alpha values
+			else if (argument == "-a")	// File with alpha values
 			{
 				alphaFile = argv[i + 1];
 			}
-			else if (argument == "-b")//file with beta values
+			else if (argument == "-b")	// File with beta values
 			{
 				betaFile = argv[i + 1];
 			}
-            else if (argument == "-o")//serialized output
+            else if (argument == "-o")	// Serialized output
             {
                 outputFile = argv[i + 1];
 			}
@@ -331,55 +331,90 @@ WeightedDirectedGraph * ReadGraph(string fileName, string alphaFileName, string 
 	}
 
 	//SET VERTEX IMPORTANCE
-	btw_num_t * alpha = ReadImportance(alphaFileName, vertices, vertexOldToNewMap);
-	btw_num_t * beta = ReadImportance(betaFileName, vertices, vertexOldToNewMap);
-	btw_num_t * graphAlpha = graph->GetAlpha();
-	btw_num_t * graphBeta = graph->GetBeta();
+	graph->SetAlphas(ReadImportance(alphaFileName, vertices, vertexOldToNewMap, graph->GetAlpha()));
+	graph->SetBetas(ReadImportance(betaFileName, vertices, vertexOldToNewMap, graph->GetBeta()));
 
-	for (size_t i = 0; i < vertices; i++)
-	{
-		graphAlpha[i] = alpha[i];
-		graphBeta[i] = beta[i];
-	}
-
-	delete[] alpha;
-	delete[] beta;
 	delete vertexOldToNewMap;
 
 	return graph;
 }
 
-btw_num_t * ReadImportance(string fileName, int64_t vertices, std::map<int64_t, int64_t> * vertexOldToNewMap)
+btw_num_t ** ReadImportance(string fileName, int64_t vertices, std::map<int64_t, int64_t> * vertexOldToNewMap, btw_num_t * importance)
 {
-	btw_num_t *importance = new btw_num_t[vertices];
-	for (size_t i = 0; i < vertices; i++)
+	if (fileName == "")
 	{
-		importance[i] = 1;
+		return nullptr;
 	}
 
-	if (fileName != "")
+	CsvReader reader(';');
+
+	ifstream file(fileName);
+	string line;
+	getline(file, line);	// First line is header
+
+	std::vector<int64_t> keys;
+	size_t columns = 0;
+	while (getline(file, line))
 	{
-		CsvReader reader(';');
+		istringstream stream(line);
+		stream >> reader;
 
-		ifstream file(fileName);
-		string line;
-		getline(file, line);//first line is header
+		int64_t key = stoll(reader[0]);
+		keys.push_back(key);
+		columns = std::max(columns, reader.size());
 
-		int64_t i = 0;
-		while (getline(file, line))
+		if (reader.size() == 2)
 		{
-			int64_t key;
-			istringstream stream(line);
-
-			stream >> reader;
-			key = stoll(reader[0]);
-            int64_t newId = (*vertexOldToNewMap)[key];
+			int64_t newId = (*vertexOldToNewMap)[key];
 			importance[newId] = stod(reader[1]);
-
-			i++;
 		}
-		file.close();
 	}
 
-	return importance;
+	if (columns <= 2)
+	{
+		return nullptr;
+	}
+
+	std::vector<int64_t> newIds;
+	std::set<int64_t> uniqueIds;
+	for (int64_t key : keys)
+	{
+		auto vertex = vertexOldToNewMap->find(key);
+		if (vertex != vertexOldToNewMap->end())
+		{
+			newIds.push_back(vertex->second);
+			uniqueIds.insert(vertex->second);
+		}
+	}
+
+	if (keys.size() != vertices || uniqueIds.size() != vertices)
+	{
+		cerr << "Importance matrix " << fileName << " must contain every graph vertex exactly once" << endl;
+		MPI_Abort(MPI_COMM_WORLD, 1);
+	}
+
+	btw_num_t **matrix = Utils::AllocateMatrix(vertices, vertices, 1);
+
+	file.clear();
+	file.seekg(0);
+	getline(file, line);
+	for (int64_t i = 0; i < vertices; i++)
+	{
+		getline(file, line);
+		istringstream stream(line);
+		stream >> reader;
+
+		if (reader.size() != vertices + 1)
+		{
+			cerr << "Importance matrix " << fileName << " must have " << vertices + 1 << " columns at line " << i + 2 << endl;
+			MPI_Abort(MPI_COMM_WORLD, 1);
+		}
+
+		for (int64_t j = 0; j < vertices; j++)
+		{
+			matrix[newIds[i]][newIds[j]] = stod(reader[j + 1]);
+		}
+	}
+
+	return matrix;
 }

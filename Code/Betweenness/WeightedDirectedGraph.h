@@ -38,6 +38,8 @@ private:
 
 	btw_num_t *alpha;
 	btw_num_t *beta;
+	btw_num_t **alphas = nullptr;
+	btw_num_t **betas = nullptr;
 
 	void AddEdge(Edge & edge);
 public:
@@ -59,6 +61,11 @@ public:
 
 	btw_num_t * GetAlpha();//Source vertex importance
 	btw_num_t * GetBeta();//Destination vertex importance
+
+	btw_num_t ** GetAlphas();
+	btw_num_t ** GetBetas();
+	void SetAlphas(btw_num_t ** alphas);
+	void SetBetas(btw_num_t ** betas);
 	
 	~WeightedDirectedGraph();
 };
