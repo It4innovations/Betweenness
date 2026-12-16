@@ -181,10 +181,13 @@ BetweennessResult Betweenness::CalculateOpenMP(int64_t startVertex, int64_t endV
 	}
 
 	int64_t count = endVertex - startVertex;
-	int64_t *rangesOfWork = GetRangesOfWork(count, threads);
+	int64_t *rangesOfWork = nullptr;
 	
 #pragma omp parallel shared(betweenness, lockArray) num_threads(threads)
 	{
+#pragma omp single
+		rangesOfWork = GetRangesOfWork(count, omp_get_num_threads());
+
 		int64_t tid = omp_get_thread_num();
 		int64_t start = startVertex + rangesOfWork[tid];
 		int64_t end = startVertex + rangesOfWork[tid + 1];
@@ -319,7 +322,7 @@ BetweennessResult Betweenness::CalculateMpi(int64_t startVertex, int64_t endVert
 						else
 						{
 							//last chunk of work sended
-							work[1] = jobStart + jobEnd % chunkSize;
+							work[1] = jobEnd;
 						}
 					}
 					else
