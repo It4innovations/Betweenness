@@ -2,7 +2,7 @@
 C++ implementation of Betweenness algorithm according to *U. Brandes: On Variants of Shortest-Path Betweenness Centrality and their Generic Computation (2008)*.
 Includes sequential and parallel versions (OpenMP and MPI).
 
-The code has been developed and optimized for the [IT4Innovations Salomon cluster](https://docs.it4i.cz/salomon/hardware-overview/).
+The code has been developed and optimized for the [IT4Innovations Karolina cluster](https://docs.it4i.cz/en/docs/clusters/karolina/introduction/).
 
 ## Build instructions
 1. Clone the repository
@@ -23,7 +23,7 @@ betweenness-[variant] -f <file> -v <version> -w <weight> -s <start> -e <end> -ch
 
 MPI version (2):
 ```
-mpirun -n 24 betweenness-[variant] -f <file> -v <version> -w <weight> -s <start> -e <end> -ch <chunk> -t <threads> -a <alphas> -b <betas>
+mpirun -n 36 betweenness-[variant] -f <file> -v <version> -w <weight> -s <start> -e <end> -ch <chunk> -t <threads> -a <alphas> -b <betas>
 ```
 
 Parameters:
@@ -37,14 +37,6 @@ Parameters:
  <alphas>: 	File with alpha values for node importance
  <betas>: 	File with beta values for node importance
 ```
-
-## Experiments
-
-### Scalability
-There are two experiments available, both are automated by their respective bash scripts. The first one is the scalability experiment executed by the `run_scalability.sh` script. This experiment measures single compute node scalabilty for both OpenMP and MPI versions and multi node scalability up to 16 nodes using MPI. The individual runs are separated to a set of PBS jobs. The script accepts single argument which is path to the input graph CSV file which will be used for the experiment. More parameters such as number of consecutive runs or threads can be set by editing the script directly. Each run is executed in its own job, their assignment is available in log file prodced by the script. To obtain run times for each run, use the enclosed `extract_times.sh` script and pass name of the logfile as argument.
-
-### Mobility
-The second experiment computes Betweenness centrality of Vienna road network graph representation. It is executed by the `run_mobility.sh` script. This script also accepts single parameter with the input graph. The script runs the extended version of the algorithm for each file in the Beta directory. Files in this directory contains values of the alpha and beta parameters of the extended algorithm described in the paper. Results for each run are available in the `Results` directory. To obtain postprocessed data for visualisation, use the `postprocess.sh` script which accepts job id of the mobility run as a parameter. Output of this script is stored in `Results/postprocessed_XXXXX`, where `XXXXX` is the job id of the run.
 
 ## Acknowledgement
 This work was supported by the European High-Performance Computing Joint Undertaking and its members, with top-up funding by the Ministry of Education, Youth and Sports of the Czech Republic (ID: MC2402); by the Ministry through the e-INFRA CZ project (ID: 90254); and by the InnovAIte Slovakia project under grant agreement No.~09I02-03-V01-00029, funded by the Slovak Recovery and Resilience Plan.
