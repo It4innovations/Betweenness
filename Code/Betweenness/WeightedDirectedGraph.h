@@ -38,6 +38,8 @@ private:
 
 	btw_num_t *alpha;
 	btw_num_t *beta;
+	btw_num_t **alphas = nullptr;
+	btw_num_t **betas = nullptr;
 
 	void AddEdge(Edge & edge);
 public:
@@ -52,13 +54,16 @@ public:
 	//Returns list of edges for a given vertex
 	vector<Edge> & GetAdjacentVertices(int64_t vertex);
 
-	//Normalizes weights of edges in graph to <0,1> and returns denormalizeValue
-	btw_num_t NormalizeWeights();
 	void DenormalizeWeights(btw_num_t denormalizeValue);
 	
 
 	btw_num_t * GetAlpha();//Source vertex importance
 	btw_num_t * GetBeta();//Destination vertex importance
+
+	btw_num_t ** GetAlphas();
+	btw_num_t ** GetBetas();
+	void SetAlphas(btw_num_t ** alphas);
+	void SetBetas(btw_num_t ** betas);
 	
 	~WeightedDirectedGraph();
 };

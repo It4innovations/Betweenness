@@ -1,4 +1,5 @@
 #include "WeightedDirectedGraph.h"
+#include "Utils.h"
 
 WeightedDirectedGraph::WeightedDirectedGraph(int64_t vertices, std::vector<Edge> edges): edges(std::move(edges))
 {
@@ -45,31 +46,6 @@ vector<Edge> & WeightedDirectedGraph::GetAdjacentVertices(int64_t vertex)
 	return adj[vertex];
 }
 
-btw_num_t WeightedDirectedGraph::NormalizeWeights()
-{
-	btw_num_t maxWeight = 0;
-	for (size_t i = 0; i < vertices; i++)
-	{
-		for (auto &adjEdge : adj[i])
-		{
-			if (adjEdge.GetWeight() > maxWeight)
-			{
-				maxWeight = adjEdge.GetWeight();
-			}
-		}
-	}
-
-	for (size_t i = 0; i < vertices; i++)
-	{
-		for (auto &adjEdge : adj[i])
-		{
-			adjEdge.SetWeight(adjEdge.GetWeight() / maxWeight);
-		}
-	}
-
-	return maxWeight;
-}
-
 void WeightedDirectedGraph::DenormalizeWeights(btw_num_t denormalizeValue)
 {
 	btw_num_t maxWeight = denormalizeValue;
@@ -93,11 +69,35 @@ btw_num_t * WeightedDirectedGraph::GetBeta()
 	return beta;
 }
 
+btw_num_t ** WeightedDirectedGraph::GetAlphas()
+{
+	return alphas;
+}
+
+btw_num_t ** WeightedDirectedGraph::GetBetas()
+{
+	return betas;
+}
+
+void WeightedDirectedGraph::SetAlphas(btw_num_t ** alphas)
+{
+	Utils::DeallocateMatrix(this->alphas, vertices);
+	this->alphas = alphas;
+}
+
+void WeightedDirectedGraph::SetBetas(btw_num_t ** betas)
+{
+	Utils::DeallocateMatrix(this->betas, vertices);
+	this->betas = betas;
+}
+
 WeightedDirectedGraph::~WeightedDirectedGraph()
 {	
 	delete[] adj;	//delete array of vectors
 	delete[] alpha;
 	delete[] beta;
+	Utils::DeallocateMatrix(alphas, vertices);
+	Utils::DeallocateMatrix(betas, vertices);
 
 	edges.clear();
 }

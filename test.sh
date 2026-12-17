@@ -1,7 +1,7 @@
 sh compile.sh
 
 #load necessary modules
-module load intel/2017c
+ml intel/2022a
 
 #unzip OpenStreetMaps
 unzip Graphs/experiment_graphs.zip -d Graphs/

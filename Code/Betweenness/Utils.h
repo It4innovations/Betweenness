@@ -13,5 +13,7 @@ public:
 		return std::fabs(a - b) < EPSILON;
 	}
 	static btw_num_t RandBetween(btw_num_t minIncluseive, btw_num_t maxInclusive);
+	static btw_num_t** AllocateMatrix(int64_t rows, int64_t columns, btw_num_t defaultValue);
+	static void DeallocateMatrix(btw_num_t** matrix, int64_t rows);
 	~Utils();
 };

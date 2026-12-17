@@ -56,6 +56,8 @@ BetweennessResult Betweenness::Calculate(int64_t startVertex, int64_t endVertex)
 	Pred = new vector<int64_t>[vertices];
 	btw_num_t * alpha = graph->GetAlpha(); //extention about vertex importance
 	btw_num_t * beta = graph->GetBeta();
+	btw_num_t ** alphas = graph->GetAlphas();
+	btw_num_t ** betas = graph->GetBetas();
 	
 	for (int64_t s = startVertex; s < endVertex; s++)
 	{
@@ -134,7 +136,7 @@ BetweennessResult Betweenness::Calculate(int64_t startVertex, int64_t endVertex)
 				{
 					int64_t v = graph->GetEdge(edgeId)->GetInput();//predecessor of w on shortest path from s
 					#ifdef BTW_USE_EXTENSION
-						c = (sp[v] / sp[w] * ((alpha[s] * beta[w]) + delta[w])); // Extension with vertex and edge importance
+						c = (sp[v] / sp[w] * (((alphas ? alphas[s][w] : alpha[s]) * (betas ? betas[s][w] : beta[w])) + delta[w])); // Extension with vertex and edge importance
 					#else
 						c = (sp[v] / sp[w] * (1 + delta[w])); // No extension
 					#endif
@@ -179,10 +181,13 @@ BetweennessResult Betweenness::CalculateOpenMP(int64_t startVertex, int64_t endV
 	}
 
 	int64_t count = endVertex - startVertex;
-	int64_t *rangesOfWork = GetRangesOfWork(count, threads);
+	int64_t *rangesOfWork = nullptr;
 	
 #pragma omp parallel shared(betweenness, lockArray) num_threads(threads)
 	{
+#pragma omp single
+		rangesOfWork = GetRangesOfWork(count, omp_get_num_threads());
+
 		int64_t tid = omp_get_thread_num();
 		int64_t start = startVertex + rangesOfWork[tid];
 		int64_t end = startVertex + rangesOfWork[tid + 1];
@@ -317,7 +322,7 @@ BetweennessResult Betweenness::CalculateMpi(int64_t startVertex, int64_t endVert
 						else
 						{
 							//last chunk of work sended
-							work[1] = jobStart + jobEnd % chunkSize;
+							work[1] = jobEnd;
 						}
 					}
 					else
