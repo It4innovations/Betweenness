@@ -21,15 +21,8 @@
 class WeightedDirectedGraph
 {
 private:
-	//Later use some better function
-	struct PairHash {
-	public:
-		template <typename T, typename U>
-		std::size_t operator()(const std::pair<T, U> &x) const
-		{
-			return std::hash<T>()(x.first) ^ std::hash<U>()(x.second);
-		}
-	};
+	vector<size_t> regions;
+	vector<unordered_map<size_t, btw_num_t>> regionWeights;
 
 	vector<Edge> *adj;
 	std::vector<Edge> edges;
@@ -49,12 +42,13 @@ public:
 	Edge * GetEdge(int64_t id);
 	int64_t GetEdges() const;
 	
-	void AddEdge(int64_t id, int64_t input, int64_t output, btw_num_t length);
+	void AddEdge(int64_t id, int64_t input, int64_t output, int64_t length);
 
 	//Returns list of edges for a given vertex
 	vector<Edge> & GetAdjacentVertices(int64_t vertex);
 
-	void DenormalizeWeights(btw_num_t denormalizeValue);
+	void SetRegions(vector<size_t> ids, vector<unordered_map<size_t, btw_num_t>> weights);
+	btw_num_t GetPairWeight(int64_t source, int64_t target) const;
 	
 
 	btw_num_t * GetAlpha();//Source vertex importance
