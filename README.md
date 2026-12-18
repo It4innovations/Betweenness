@@ -1,55 +1,153 @@
 # Betweenness centrality
-C++ implementation of Betweenness algorithm according to *U. Brandes: On Variants of Shortest-Path Betweenness Centrality and their Generic Computation (2008)*.
-Includes sequential and parallel versions (OpenMP and MPI).
 
-The code has been developed and optimized for the [IT4Innovations Salomon cluster](https://docs.it4i.cz/salomon/hardware-overview/).
+C++ implementation of Brandes' algorithm for vertex and edge betweenness on directed graphs. It runs sequentially, with OpenMP, with MPI or with both.
 
-## Build instructions
-1. Clone the repository
-2. Run `compile.sh` script
+Edge lengths determine the shortest paths. Origin–destination weights determine how much each pair contributes to the scores. When several shortest paths connect two vertices, they share the pair's weight equally. Unreachable pairs contribute zero. Vertex scores exclude the endpoints of each path.
 
+## Build and test
 
-## Variants
-After successfull compilation the `Code/build` directory should contain three betweenness executables (`float`,`double` and `double-ext`).
+Run from the repository root with CMake 3.13 or later, a C++11 compiler with OpenMP support and the MPI development libraries.
 
-The first two versions do not use the vertex and edge importance extension and differ only in the used floating point data type. The third version uses the importance extension along with the double precision floating point numbers.
-
-## Usage
-
-Sequential and OpenMP version (0,1):
-```
-betweenness-[variant] -f <file> -v <version> -w <weight> -s <start> -e <end> -ch <chunk> -t <threads> -a <alphas> -b <betas>
+```bash
+bash compile.sh
+bash test.sh
 ```
 
-MPI version (2):
-```
-mpirun -n 24 betweenness-[variant] -f <file> -v <version> -w <weight> -s <start> -e <end> -ch <chunk> -t <threads> -a <alphas> -b <betas>
-```
+On [Karolina](https://docs.it4i.cz/en/docs/clusters/karolina/introduction/), the original build uses the Intel 2022a toolchain. Load the module in the same shell you use to run the binaries.
 
-Parameters:
-```
- <file>: 	File with graph in .csv format
- <version>: 	0 is serial[default], 1 is OpenMP version, 2 is MPI
- <start>: 	From which vertex id calculate betweenness [default=0]
- <end>: 	To which vertex id calculate [default=last vertex of graph]
- <chunk>: 	Size of work for mpi slave processes (number of vertices)
- <threads>: 	Used threads by parallel version or each slave process
- <alphas>: 	File with alpha values for node importance
- <betas>: 	File with beta values for node importance
+```bash
+ml intel/2022a
+bash compile.sh --karolina
 ```
 
-## Experiments
+The test uses temporary files. `bash clean.sh` removes only `Code/build`.
 
-### Scalability
-There are two experiments available, both are automated by their respective bash scripts. The first one is the scalability experiment executed by the `run_scalability.sh` script. This experiment measures single compute node scalabilty for both OpenMP and MPI versions and multi node scalability up to 16 nodes using MPI. The individual runs are separated to a set of PBS jobs. The script accepts single argument which is path to the input graph CSV file which will be used for the experiment. More parameters such as number of consecutive runs or threads can be set by editing the script directly. Each run is executed in its own job, their assignment is available in log file prodced by the script. To obtain run times for each run, use the enclosed `extract_times.sh` script and pass name of the logfile as argument.
+| Executable in `Code/build` | Score precision | Origin–destination weights |
+| --- | --- | --- |
+| `betweenness-float` | Single | Uniform |
+| `betweenness-double` | Double | Uniform |
+| `betweenness-double-ext` | Double | Uniform, endpoint or pair weights |
 
-### Mobility
-The second experiment computes Betweenness centrality of Vienna road network graph representation. It is executed by the `run_mobility.sh` script. This script also accepts single parameter with the input graph. The script runs the extended version of the algorithm for each file in the Beta directory. Files in this directory contains values of the alpha and beta parameters of the extended algorithm described in the paper. Results for each run are available in the `Results` directory. To obtain postprocessed data for visualisation, use the `postprocess.sh` script which accepts job id of the mobility run as a parameter. Output of this script is stored in `Results/postprocessed_XXXXX`, where `XXXXX` is the job id of the run.
+Each executable also has a `-prediction` build that estimates the total runtime during multi-rank MPI runs.
 
-## Acknowledgement
-This work was supported by The Ministry of Education, Youth and Sports from the National Programme of Sustainability (NPU II) project ‘IT4Innovations excellence in science - LQ1602’, by the IT4Innovations infrastructure which is supported from the Large Infrastructures for Research, Experimental Development and Innovations project ‘IT4Innovations National Supercomputing Center – LM2015070’, and partially by ANTAREX, a project supported by the EU H2020 FET-HPC program under grant agreement  No. 671623, and by grant of SGS No. SP2017/177 ‘Optimization of machine learning algorithms for HPC platform’, VŠB - Technical University of Ostrava, Czech Republic.
+## Examples
 
-## LICENSE
-This implementation of the Betweenness algorithm is licensed under the [New BSD License](LICENSE.md).
+Run these commands in order. The graph has two directed edges and one intermediate vertex.
 
-This repository contains information from the Open Street Map, which is made available here under the **Open Database License (ODbL)**. Full text of the ODbL is available at [https://opendatacommons.org/licenses/odbl/1.0/](https://opendatacommons.org/licenses/odbl/1.0/) or [here](../LICENSE.ODBL.md).
+```bash
+mkdir -p example
+cd example
+bin=../Code/build
+
+cat > graph.csv <<'CSV'
+id1;id2;dist;edge_id
+0;1;1;10
+1;2;1;11
+CSV
+```
+
+### Standard betweenness
+
+Every reachable pair has weight 1.
+
+```bash
+"$bin/betweenness-double" -f graph.csv -o standard
+```
+
+### Endpoint weights
+
+The weight of a pair (s, t) is α(s) × β(t). Use `-a` for origins and `-b` for destinations. Omitted factors default to 1. This example doubles all journeys starting at vertex 0.
+
+```bash
+printf 'NODE_ID;VALUE\n0;2\n' > alpha.csv
+"$bin/betweenness-double-ext" -f graph.csv -a alpha.csv -o weighted
+```
+
+### Pair weights
+
+To double only the journey from 0 to 2, set its entry in the origin–destination matrix to 2. Rows identify origins and column headers identify destinations. Each axis must contain every vertex ID exactly once. Their order can differ.
+
+```bash
+cat > beta.csv <<'CSV'
+ID;0;1;2
+0;1;1;2
+1;1;1;1
+2;1;1;1
+CSV
+"$bin/betweenness-double-ext" -f graph.csv -b beta.csv -o pair
+```
+
+Both `-a` and `-b` accept a vector or a matrix. If you supply both, the program multiplies their factors for each ordered pair. Each dense matrix requires about 8 × N² bytes per MPI rank for N vertices.
+
+### Region pairs
+
+For larger graphs, assign each vertex to a region and list the pairs whose weights change. The following example gives the same scores as the matrix above.
+
+```bash
+printf 'ID;region\n0;A\n1;C\n2;B\n' > nodes.csv
+printf 'origin_region;destination_region;weight\nA;B;2\n' > region_weights.csv
+
+"$bin/betweenness-double-ext" -f graph.csv -o regions \
+    --regions nodes.csv --region-weights region_weights.csv
+```
+
+Every vertex must have one region. The assignment file also accepts `ID;OSM_ID;region`, using the first column to match graph IDs. Unlisted pairs, including B → A in this example, keep weight 1. This mode stores only the assignments and listed pairs. Use it separately from `-a` and `-b`.
+
+### Expected scores
+
+| Case | Vertex 1 | Edge 10 | Edge 11 |
+| --- | ---: | ---: | ---: |
+| Standard | 1 | 2 | 2 |
+| Origin 0 doubled | 2 | 4 | 3 |
+| Only 0 → 2 doubled | 2 | 3 | 3 |
+| Region A → B doubled | 2 | 3 | 3 |
+
+Vertices 0 and 2 have zero betweenness in all four cases.
+
+## Parallel execution
+
+From the repository root, the following commands run the Ostrava graph with OpenMP and hybrid MPI/OpenMP. The files in `Beta/` contain sample destination weights for this graph.
+
+```bash
+graph=Graphs/experiment_graphs/graph-cze-ostrava.csv
+Code/build/betweenness-double -f "$graph" -v 1 -t 4 -o ostrava
+mpirun -n 3 Code/build/betweenness-double-ext -f "$graph" -v 2 -t 2 -ch 100 \
+    -b Beta/beta_m2.txt -o ostrava-weighted
+```
+
+With multiple MPI ranks, rank 0 distributes source vertices and collects the scores. Set `-t 1` for one thread per worker.
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `-f` | Graph CSV | `graph.csv` |
+| `-o` | Output prefix | `out` |
+| `-v` | 0 sequential, 1 OpenMP, 2 MPI | 0 |
+| `-s` | First source index, inclusive | 0 |
+| `-e` | End of source range, exclusive | Vertex count |
+| `-ch` | Sources per MPI batch | 100 |
+| `-t` | Threads per process | 1 |
+| `--zero-length` | Positive replacement for zero lengths, in the graph's units | Reject zero lengths |
+
+The reader assigns source indices in order of first appearance in the graph. Use the original vertex IDs in all weight files. Run an executable with `--help` for its options.
+
+## CSV files
+
+All files use a header and semicolon separators. Graph rows follow `id1;id2;dist;edge_id`. Each row represents one direction. Use unique edge IDs and positive lengths in a single unit, with up to three decimal places. The program stores distances as integer thousandths of that unit. Pair and endpoint weights must be finite and nonnegative. A zero weight excludes the corresponding journeys.
+
+Some older graphs in `Graphs/experiment_graphs/` contain lengths rounded to zero. Where possible, regenerate them from the original lengths. The exporter in `tools/` writes integer millimetres and assigns a separate ID to each directed edge. If you choose a replacement for a legacy graph, for example `--zero-length 0.001` for one millimetre in a graph measured in metres, the program reports the number of replacements. This can change shortest paths.
+
+Results are unnormalised. The program writes `<prefix>-vertex.csv` and `<prefix>-edge.csv` with columns `ID;VALUE` and four decimal places. Match rows by ID when comparing runs.
+
+## Reference
+
+U. Brandes (2008). [On variants of shortest-path betweenness centrality and their generic computation](https://www.sciencedirect.com/science/article/pii/S0378873307000731). *Social Networks*, 30(2), 136–145.
+
+## Acknowledgements
+
+This work was supported by the European High-Performance Computing Joint Undertaking and its members, with top-up funding from the Ministry of Education, Youth and Sports of the Czech Republic (MC2402). The Ministry also supported the work through the e-INFRA CZ project (90254). Additional support came from the InnovAIte Slovakia project under grant agreement No. 09I02-03-V01-00029, funded by the Slovak Recovery and Resilience Plan.
+
+## License
+
+The code is distributed under the [New BSD License](LICENSE.md).
+
+The repository includes data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License (ODbL) 1.0](LICENSE.ODBL.md).
