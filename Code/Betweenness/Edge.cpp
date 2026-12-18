@@ -11,7 +11,7 @@ void Edge::SetOutput(int64_t output)
 }
 
 
-Edge::Edge(int64_t id, int64_t input, int64_t output, btw_num_t length)
+Edge::Edge(int64_t id, int64_t input, int64_t output, int64_t length)
 {
 	this->id = id;
 	this->input = input;
